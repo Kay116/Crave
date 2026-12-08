@@ -21,7 +21,7 @@ Crave surfaces the one pick you’ll *all* be happy with, then finds it near you
 ![React Native](https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react&logoColor=black&style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white&style=flat-square)
 ![Supabase](https://img.shields.io/badge/Supabase-Auth%20%C2%B7%20Postgres%20%C2%B7%20RLS%20%C2%B7%20Realtime-3FCF8E?logo=supabase&logoColor=white&style=flat-square)
-![Tests](https://img.shields.io/badge/tests-26%20passing-3FB950?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-31%20passing-3FB950?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs%20on-iOS%20%C2%B7%20Android%20%C2%B7%20Web-8957E5?style=flat-square)
 
 <sub>Solo portfolio build, focused on the hard parts: **offline-correct multi-account sync**, **RLS-enforced realtime multiplayer**, and a **pure, unit-tested recommendation core**.</sub>
@@ -190,16 +190,25 @@ npm start                         # press w for web, or a / i for a device
 ```dotenv
 EXPO_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-anon-key>
-EXPO_PUBLIC_GOOGLE_PLACES_API_KEY=<places-api-new-key>   # optional; only the nearby search needs it
+EXPO_PUBLIC_GOOGLE_PLACES_API_KEY=<places-api-new-key>   # optional; turns the swipe deck into real nearby restaurants
 EXPO_PUBLIC_APP_URL=https://your-deploy.example.com      # optional; makes room invite links clickable
 ```
 
 **Supabase (one-time):** open the SQL Editor and run
 [`supabase/schema.sql`](supabase/schema.sql) on a fresh project, or
 [`supabase/migrations/0001_v4_craving_rooms.sql`](supabase/migrations/0001_v4_craving_rooms.sql)
-to add the room tables to an existing one. Both are idempotent. Then add
+to add the room tables to an existing one, then
+[`supabase/migrations/0002_room_places.sql`](supabase/migrations/0002_room_places.sql)
+so rooms can swipe real restaurants. All are idempotent. Then add
 `http://localhost:8081/**` and your deploy URL to
 **Authentication → URL Configuration → Redirect URLs** so email links work.
+
+**Real restaurant photos:** with a Places key set, "Start swiping" and new
+craving rooms use restaurants within 5 km of you, shown through their Google
+Maps photos (author credit is shown on each photo, as Google requires). Each
+photo shown is a billable Place Photo request, so set a daily quota on the key.
+Without a key, or if location is denied, Crave falls back to the built-in dish
+deck.
 
 **Deploy the web build:** see [Live demo](#-live-demo) above — `expo export` →
 static `dist/` → any host.
@@ -210,7 +219,7 @@ static `dist/` → any host.
 
 ```bash
 npm run verify      # tsc (strict) + test typecheck + expo lint + unit tests
-npm test            # just the 26 unit tests (node:test via tsx)
+npm test            # just the 31 unit tests (node:test via tsx)
 npx expo-doctor
 npx expo export --platform web --clear
 ```

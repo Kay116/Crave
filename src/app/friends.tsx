@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandHeader } from '@/components/brand-header';
 import { useAuth } from '@/context/auth-context';
 import { useCrave } from '@/context/crave-context';
+import { getCurrentCoordinates, LocationPermissionError } from '@/services/location';
+import { findRestaurantsWithPhotos, PLACE_DISH_PREFIX, placesApiKey, Restaurant } from '@/services/places';
 import { getRecentRooms, RecentRoom } from '@/services/recent-rooms';
 import { createRoom, isValidRoomCode, joinRoom, normalizeRoomCode } from '@/services/rooms';
 import { shareRoomInvite } from '@/services/sharing';
@@ -54,10 +56,20 @@ export default function FriendsScreen() {
     setMessage('');
     setBusy('create');
     try {
-      const deck = store.recommendations.slice(0, DECK_SIZE);
+      // Real nearby restaurants when Google is set up; otherwise built-in dishes.
+      let places: Restaurant[] = [];
+      if (placesApiKey()) {
+        const origin = await getCurrentCoordinates();
+        places = (await findRestaurantsWithPhotos(store.cuisines, origin)).slice(0, DECK_SIZE);
+        if (!places.length) throw new Error('No restaurants with photos were found near you. Try fewer cuisine filters.');
+      }
+      const dishIds = places.length
+        ? places.map((place) => `${PLACE_DISH_PREFIX}${place.id}`)
+        : store.recommendations.slice(0, DECK_SIZE).map((dish) => dish.id);
       const room = await createRoom({
         name: name.trim() || 'Crave room',
-        dishIds: deck.map((dish) => dish.id),
+        dishIds,
+        places,
         moods: store.moods,
         cuisines: store.cuisines,
         displayName: auth.user!.user_metadata?.display_name || auth.user!.email?.split('@')[0] || 'Guest',
@@ -65,7 +77,9 @@ export default function FriendsScreen() {
       });
       router.push({ pathname: '/room/[code]', params: { code: room.code } });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not create the room.');
+      setMessage(error instanceof LocationPermissionError
+        ? 'Allow location access so the room can swipe restaurants near you.'
+        : error instanceof Error ? error.message : 'Could not create the room.');
     } finally {
       setBusy(null);
     }

@@ -634,3 +634,9 @@ export const dishes: Dish[] = [
 ];
 
 export const dishById = new Map(dishes.map((dish) => [dish.id, dish]));
+
+// Restaurant cards built from Google Maps at runtime are added here so every
+// screen that looks a card up by id (likes, rooms, results) can find it.
+export function registerDishes(extra: Dish[]) {
+  for (const dish of extra) dishById.set(dish.id, dish);
+}

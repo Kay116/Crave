@@ -46,6 +46,7 @@ create policy "Users manage their saved dishes" on public.saved_dishes
 -- ===========================================================================
 -- Version 4 — shared craving rooms
 -- The statements below are identical to supabase/migrations/0001_v4_craving_rooms.sql
+-- (plus the `places` column from 0002_room_places.sql)
 -- and are safe to re-run.
 -- ===========================================================================
 
@@ -59,7 +60,8 @@ create table if not exists public.craving_rooms (
   selected_moods text[] not null default '{}',
   selected_cuisines text[] not null default '{}',
   created_at timestamptz not null default now(),
-  expires_at timestamptz
+  expires_at timestamptz,
+  places jsonb not null default '[]'::jsonb
 );
 
 create table if not exists public.room_members (

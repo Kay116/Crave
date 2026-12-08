@@ -1,3 +1,4 @@
+import type { Restaurant } from '@/services/places';
 import { normalizeRoomCode } from '@/services/room-helpers';
 import { supabase } from '@/services/supabase';
 import { Cuisine, CravingRoom, Mood, RoomMember, RoomStatus, RoomSwipe, SwipeChoice } from '@/types';
@@ -12,7 +13,7 @@ export type { RoomPhase } from '@/services/room-helpers';
 type RoomRow = {
   id: string; code: string; name: string; created_by: string; status: RoomStatus;
   dish_ids: string[] | null; selected_moods: string[] | null; selected_cuisines: string[] | null;
-  created_at: string; expires_at: string | null;
+  created_at: string; expires_at: string | null; places?: Restaurant[] | null;
 };
 type MemberRow = { room_id: string; user_id: string; display_name: string; joined_at: string; completed_at: string | null };
 type SwipeRow = { room_id: string; user_id: string; dish_id: string; choice: SwipeChoice; swiped_at: string };
@@ -24,6 +25,7 @@ const toRoom = (row: RoomRow): CravingRoom => ({
   createdBy: row.created_by,
   status: row.status,
   dishIds: row.dish_ids ?? [],
+  places: Array.isArray(row.places) ? row.places : [],
   selectedMoods: (row.selected_moods ?? []) as Mood[],
   selectedCuisines: (row.selected_cuisines ?? []) as Cuisine[],
   createdAt: new Date(row.created_at).getTime(),
@@ -55,7 +57,7 @@ const requireClient = () => {
 };
 
 const SETUP_HINT =
-  'Shared rooms aren’t set up on this Supabase project yet. Run supabase/migrations/0001_v4_craving_rooms.sql in the SQL Editor, then reload the API schema (Dashboard → Settings → API → "Reload schema", or run  notify pgrst, \'reload schema\';  ).';
+  'Shared rooms aren’t set up on this Supabase project yet. Run supabase/migrations/0001_v4_craving_rooms.sql and 0002_room_places.sql in the SQL Editor, then reload the API schema (Dashboard → Settings → API → "Reload schema", or run  notify pgrst, \'reload schema\';  ).';
 
 // Turn a "the room objects don't exist / schema cache is stale" Postgres/PostgREST
 // error into an actionable message; pass everything else straight through.
@@ -74,6 +76,7 @@ function roomError(error: { message?: string; code?: string; hint?: string | nul
 // ------------------------------------------------------------------- queries
 export async function createRoom(params: {
   name: string; dishIds: string[]; moods: Mood[]; cuisines: Cuisine[]; displayName: string; expires: boolean;
+  places?: Restaurant[];
 }): Promise<CravingRoom> {
   const client = requireClient();
   const { data, error } = await client.rpc('create_craving_room', {
@@ -85,7 +88,17 @@ export async function createRoom(params: {
     p_expires: params.expires,
   });
   if (error) throw roomError(error);
-  return toRoom(data as RoomRow);
+  const room = toRoom(data as RoomRow);
+  if (!params.places?.length) return room;
+  // Attach the Google restaurant snapshot so every member sees the same cards.
+  const { data: updated, error: placesError } = await client
+    .from('craving_rooms').update({ places: params.places }).eq('id', room.id).select('*').single();
+  if (placesError) {
+    // Without the snapshot the deck would be empty, so don't leave the room open.
+    await client.from('craving_rooms').update({ status: 'closed' }).eq('id', room.id);
+    throw roomError(placesError);
+  }
+  return toRoom(updated as RoomRow);
 }
 
 export async function joinRoom(code: string, displayName: string): Promise<CravingRoom> {

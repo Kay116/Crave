@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BrandHeader } from '@/components/brand-header';
 import { useCrave } from '@/context/crave-context';
+import { placesApiKey } from '@/services/places';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
 import { Cuisine, DietaryTag, Fullness, MealType, Mood, Protein, Temperature, Texture } from '@/types';
 
@@ -108,7 +109,9 @@ export default function PreferencesScreen() {
         textures, mealTypes: meals, proteins, dietary, maxSpice, maxPrice, temperature, fullness,
       });
     }
-    router.push('/swipe');
+    // Real restaurants with Google Maps photos when a Places key is set;
+    // otherwise the built-in dish deck.
+    router.push(placesApiKey() ? '/near-me' : '/swipe');
   };
 
   return (

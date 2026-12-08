@@ -4,8 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SmartImage } from '@/components/smart-image';
+import { formatDistance } from '@/services/places';
 import { colors, fonts, radius, shadow, spacing } from '@/theme';
-import { Dish, SwipeChoice } from '@/types';
+import { Dish, DishImage, SwipeChoice } from '@/types';
 
 export function PhotoDots({ count, index }: { count: number; index: number }) {
   if (count <= 1) return null;
@@ -31,7 +32,7 @@ export function SwipeCard({
   const threshold = Math.min(120, Math.max(64, width * 0.28));
   const position = useRef(new Animated.ValueXY()).current;
   const [photo, setPhoto] = useState(0);
-  const images = dish.images.length ? dish.images : [{ url: dish.image, alt: dish.name }];
+  const images: DishImage[] = dish.images.length ? dish.images : [{ url: dish.image, alt: dish.name }];
   const current = images[Math.min(photo, images.length - 1)];
 
   const rotate = position.x.interpolate({ inputRange: [-width, 0, width], outputRange: ['-14deg', '0deg', '14deg'] });
@@ -110,19 +111,29 @@ export function SwipeCard({
       </Animated.View>
 
       <View style={styles.info} pointerEvents="none">
-        <View style={styles.meta}>
-          <Text style={styles.cuisine}>{dish.cuisine.toUpperCase()}</Text>
-          <Text style={styles.dotSep}>•</Text>
-          <Text style={styles.metaText}>{'$'.repeat(Math.max(1, dish.price))}</Text>
-          <Text style={styles.dotSep}>•</Text>
-          <Text style={styles.metaText}>{dish.time} min</Text>
-          {dish.spiceLevel > 0 && (
-            <>
-              <Text style={styles.dotSep}>•</Text>
-              <Text style={styles.metaText}>{'🌶️'.repeat(Math.min(3, dish.spiceLevel))}</Text>
-            </>
-          )}
-        </View>
+        {dish.restaurant ? (
+          <View style={styles.meta}>
+            <Text style={styles.cuisine} numberOfLines={1}>{dish.restaurant.category.toUpperCase()}</Text>
+            <Text style={styles.dotSep}>•</Text>
+            <Text style={styles.metaText}>{'$'.repeat(Math.max(1, dish.price))}</Text>
+            <Text style={styles.dotSep}>•</Text>
+            <Text style={styles.metaText}>{formatDistance(dish.restaurant.distanceKm)}</Text>
+          </View>
+        ) : (
+          <View style={styles.meta}>
+            <Text style={styles.cuisine}>{dish.cuisine.toUpperCase()}</Text>
+            <Text style={styles.dotSep}>•</Text>
+            <Text style={styles.metaText}>{'$'.repeat(Math.max(1, dish.price))}</Text>
+            <Text style={styles.dotSep}>•</Text>
+            <Text style={styles.metaText}>{dish.time} min</Text>
+            {dish.spiceLevel > 0 && (
+              <>
+                <Text style={styles.dotSep}>•</Text>
+                <Text style={styles.metaText}>{'🌶️'.repeat(Math.min(3, dish.spiceLevel))}</Text>
+              </>
+            )}
+          </View>
+        )}
         <Text style={styles.name}>{dish.name}</Text>
         <Text style={styles.description} numberOfLines={2}>{dish.description}</Text>
         <View style={styles.tags}>
@@ -132,6 +143,11 @@ export function SwipeCard({
             </View>
           ))}
         </View>
+        {current.sourceName === 'Google Maps' && (
+          <Text style={styles.credit} numberOfLines={1}>
+            Photo{current.photographer ? `: ${current.photographer}` : ''} · Google Maps
+          </Text>
+        )}
       </View>
     </Animated.View>
   );
@@ -158,6 +174,7 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 13 },
   tag: { backgroundColor: 'rgba(255,255,255,.16)', paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.full, borderWidth: 1, borderColor: 'rgba(255,255,255,.16)', maxWidth: '46%' },
   tagText: { color: colors.white, fontSize: 11, fontWeight: '700' },
+  credit: { color: 'rgba(255,255,255,.6)', fontSize: 10, marginTop: 10 },
   stamp: { position: 'absolute', top: 46, paddingHorizontal: 14, paddingVertical: 8, borderWidth: 3, borderRadius: 9, transform: [{ rotate: '-9deg' }] },
   yum: { left: 24, borderColor: '#D5FFB9' },
   pass: { right: 24, borderColor: '#FFD4CC', transform: [{ rotate: '9deg' }] },

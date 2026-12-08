@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { findNearby } from '@/services/nav';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,8 +34,8 @@ export default function ResultsScreen() {
         </View>
       </View>
       <View style={styles.why}><Text style={styles.spark}>✦</Text><View style={styles.whyCopy}><Text style={styles.whyTitle}>Why this is your match</Text><Text style={styles.whyText}>{top.moods.slice(0, 3).join(', ')} fits today’s mood{learnedSignal ? `, while your history shows a growing preference for ${learnedSignal.label}` : ''}.</Text></View></View>
-      {picks.length > 1 && <><Text style={styles.also}>ALSO CALLING YOUR NAME</Text><View style={styles.row}>{picks.slice(1).map((dish) => <Pressable key={dish.id} accessibilityRole="button" accessibilityLabel={`${dish.name}, find nearby`} onPress={() => router.push({ pathname: '/nearby', params: { dishId: dish.id } })} style={styles.mini}><SmartImage uri={dish.images[0]?.url ?? dish.image} alt={dish.images[0]?.alt ?? dish.name} style={styles.miniImage} /><Text numberOfLines={1} style={styles.miniName}>{dish.name}</Text><Text style={styles.miniCuisine} numberOfLines={1}>{dish.cuisine} · Find nearby →</Text></Pressable>)}</View></>}
-      <Pressable accessibilityRole="button" accessibilityLabel={`Find ${top.name} nearby`} onPress={() => router.push({ pathname: '/nearby', params: { dishId: top.id } })} style={styles.primary}><View><Text style={styles.primaryEyebrow}>READY TO EAT?</Text><Text style={styles.primaryText} numberOfLines={1}>Find {top.name} nearby</Text></View><Text style={styles.primaryArrow}>⌖</Text></Pressable>
+      {picks.length > 1 && <><Text style={styles.also}>ALSO CALLING YOUR NAME</Text><View style={styles.row}>{picks.slice(1).map((dish) => <Pressable key={dish.id} accessibilityRole="button" accessibilityLabel={`${dish.name}, find nearby`} onPress={() => findNearby(dish)} style={styles.mini}><SmartImage uri={dish.images[0]?.url ?? dish.image} alt={dish.images[0]?.alt ?? dish.name} style={styles.miniImage} /><Text numberOfLines={1} style={styles.miniName}>{dish.name}</Text><Text style={styles.miniCuisine} numberOfLines={1}>{dish.cuisine} · Find nearby →</Text></Pressable>)}</View></>}
+      <Pressable accessibilityRole="button" accessibilityLabel={`Find ${top.name} nearby`} onPress={() => findNearby(top)} style={styles.primary}><View><Text style={styles.primaryEyebrow}>READY TO EAT?</Text><Text style={styles.primaryText} numberOfLines={1}>{top.restaurant ? `Open ${top.name} in Maps` : `Find ${top.name} nearby`}</Text></View><Text style={styles.primaryArrow}>⌖</Text></Pressable>
       <View style={styles.dualRow}>
         <Pressable accessibilityRole="button" accessibilityLabel="See everything I liked" onPress={() => router.push('/likes')} style={[styles.secondary, styles.secondaryHalf]}><Text style={styles.secondaryText}>My likes  ♥</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={`Share ${top.name}`} onPress={() => shareSoloResult(top, confidence)} style={[styles.secondary, styles.secondaryHalf]}><Text style={styles.secondaryText}>Share  ↗</Text></Pressable>

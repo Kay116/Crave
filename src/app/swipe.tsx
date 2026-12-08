@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { findNearby } from '@/services/nav';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -73,7 +74,7 @@ export default function SwipeScreen() {
         dish={details}
         visible={details !== null}
         onClose={() => setDetails(null)}
-        onFindNearby={(dish) => { setDetails(null); router.push({ pathname: '/nearby', params: { dishId: dish.id } }); }}
+        onFindNearby={(dish) => { setDetails(null); findNearby(dish); }}
         onShare={(dish) => shareDish(dish)}
       />
     </SafeAreaView>

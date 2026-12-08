@@ -77,11 +77,12 @@ export function DishDetails({
             </View>
 
             <View style={styles.body}>
-              <Text style={styles.kicker}>{dish.cuisine.toUpperCase()}</Text>
+              <Text style={styles.kicker}>{(dish.restaurant?.category ?? dish.cuisine).toUpperCase()}</Text>
               <Text style={styles.title}>{dish.name}</Text>
               <Text style={styles.meta}>
-                {'$'.repeat(Math.max(1, dish.price))} · {dish.time} min
-                {dish.spiceLevel > 0 ? ` · spice ${dish.spiceLevel}/4` : ''}
+                {dish.restaurant
+                  ? `${'$'.repeat(Math.max(1, dish.price))} · ${dish.restaurant.address}`
+                  : `${'$'.repeat(Math.max(1, dish.price))} · ${dish.time} min${dish.spiceLevel > 0 ? ` · spice ${dish.spiceLevel}/4` : ''}`}
               </Text>
               <Text style={styles.description}>{dish.description}</Text>
 
@@ -105,7 +106,7 @@ export function DishDetails({
               <View style={styles.actions}>
                 {onFindNearby && (
                   <Pressable accessibilityRole="button" accessibilityLabel={`Find ${dish.name} nearby`} onPress={() => onFindNearby(dish)} style={styles.primary}>
-                    <Text style={styles.primaryText}>⌖  Find nearby</Text>
+                    <Text style={styles.primaryText}>{dish.restaurant ? '⌖  Open in Google Maps' : '⌖  Find nearby'}</Text>
                   </Pressable>
                 )}
                 {onShare && (

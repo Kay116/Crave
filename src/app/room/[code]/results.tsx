@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { findNearby } from '@/services/nav';
 import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -91,8 +92,8 @@ export default function RoomResultsScreen() {
             </View>
 
             <View style={styles.actions}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Find ${best.dish.name} nearby`} onPress={() => router.push({ pathname: '/nearby', params: { dishId: best.dish.id } })} style={styles.primary}>
-                <Text style={styles.primaryText}>⌖  Find it nearby</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Find ${best.dish.name} nearby`} onPress={() => findNearby(best.dish)} style={styles.primary}>
+                <Text style={styles.primaryText}>{best.dish.restaurant ? '⌖  Open in Google Maps' : '⌖  Find it nearby'}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel="Share the group result" onPress={() => shareGroupResult(room.room!.name, best.dish, best.likes, best.totalMembers)} style={styles.secondary}>
                 <Text style={styles.secondaryText}>Share result</Text>
@@ -107,7 +108,7 @@ export default function RoomResultsScreen() {
                     key={alt.dish.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${alt.dish.name}, ${alt.explanation}. Find nearby`}
-                    onPress={() => router.push({ pathname: '/nearby', params: { dishId: alt.dish.id } })}
+                    onPress={() => findNearby(alt.dish)}
                     style={styles.altRow}
                   >
                     <SmartImage uri={alt.dish.images[0]?.url ?? alt.dish.image} alt={alt.dish.images[0]?.alt ?? alt.dish.name} style={styles.altImage} />

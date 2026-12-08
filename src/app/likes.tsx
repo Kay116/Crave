@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { findNearby } from '@/services/nav';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,7 +22,7 @@ export default function LikesScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${dish.name}`} onPress={() => setDetails(dish)}>
           <SmartImage uri={dish.images[0]?.url ?? dish.image} alt={dish.images[0]?.alt ?? dish.name} style={styles.image} />
         </Pressable>
-        <View style={styles.cardCopy}><Text style={styles.cuisine}>{dish.cuisine.toUpperCase()}</Text><Text style={styles.name} numberOfLines={2}>{dish.name}</Text><Text style={styles.meta}>{'$'.repeat(Math.max(1, dish.price))}  ·  {dish.time} min</Text><View style={styles.cardActions}><Pressable accessibilityRole="button" accessibilityLabel={`Find ${dish.name} nearby`} onPress={() => router.push({ pathname: '/nearby', params: { dishId: dish.id } })} style={styles.nearby}><Text style={styles.nearbyText}>⌖ Nearby</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Share ${dish.name}`} onPress={() => shareDish(dish)} style={styles.shareChip}><Text style={styles.shareChipText}>Share</Text></Pressable></View></View>
+        <View style={styles.cardCopy}><Text style={styles.cuisine}>{dish.cuisine.toUpperCase()}</Text><Text style={styles.name} numberOfLines={2}>{dish.name}</Text><Text style={styles.meta}>{'$'.repeat(Math.max(1, dish.price))}  ·  {dish.time} min</Text><View style={styles.cardActions}><Pressable accessibilityRole="button" accessibilityLabel={`Find ${dish.name} nearby`} onPress={() => findNearby(dish)} style={styles.nearby}><Text style={styles.nearbyText}>⌖ Nearby</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Share ${dish.name}`} onPress={() => shareDish(dish)} style={styles.shareChip}><Text style={styles.shareChipText}>Share</Text></Pressable></View></View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${dish.name} from saved`} onPress={() => store.toggleLike(dish.id)} style={styles.remove}><Text style={styles.removeText}>♥</Text></Pressable>
       </View>)}
       <Pressable accessibilityRole="button" accessibilityLabel="Find more food" onPress={() => router.replace('/preferences')} style={styles.more}><Text style={styles.moreText}>Find more food</Text></Pressable>
@@ -30,7 +31,7 @@ export default function LikesScreen() {
       dish={details}
       visible={details !== null}
       onClose={() => setDetails(null)}
-      onFindNearby={(dish) => { setDetails(null); router.push({ pathname: '/nearby', params: { dishId: dish.id } }); }}
+      onFindNearby={(dish) => { setDetails(null); findNearby(dish); }}
       onShare={(dish) => shareDish(dish)}
     />
   </SafeAreaView>;

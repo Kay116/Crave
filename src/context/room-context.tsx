@@ -1,6 +1,7 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/context/auth-context';
 import { dishById } from '@/data/dishes';
+import { restaurantsToDeck } from '@/services/places';
 import { addRecentRoom } from '@/services/recent-rooms';
 import {
   fetchMembers, fetchMySwipes, fetchRoomByCode, fetchRoomResults, joinRoom,
@@ -57,10 +58,12 @@ export function RoomProvider({ code, children }: PropsWithChildren<{ code: strin
   const roomIdRef = useRef<string | null>(null);
   const refreshingRef = useRef(false);
 
-  const deck = useMemo(
-    () => (room?.dishIds ?? []).map((id) => dishById.get(id)).filter((d): d is Dish => Boolean(d)),
-    [room?.dishIds],
-  );
+  const roomDishIds = room?.dishIds;
+  const roomPlaces = room?.places;
+  const deck = useMemo(() => {
+    if (roomPlaces?.length) return restaurantsToDeck(roomPlaces);
+    return (roomDishIds ?? []).map((id) => dishById.get(id)).filter((d): d is Dish => Boolean(d));
+  }, [roomDishIds, roomPlaces]);
   const phase = useMemo(() => (room ? roomPhase(room, members) : 'waiting'), [room, members]);
   const myUserId = user?.id ?? null;
   const isCreator = Boolean(room && myUserId && room.createdBy === myUserId);

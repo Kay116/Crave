@@ -4,7 +4,7 @@ import { SmartImage } from '@/components/smart-image';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { dishes } from '@/data/dishes';
+import { dishById, dishes } from '@/data/dishes';
 import { Coordinates, findRestaurantsForDish, formatPrice, Restaurant } from '@/services/places';
 import { goBack } from '@/services/nav';
 import { shareRestaurant } from '@/services/sharing';
@@ -15,7 +15,7 @@ const radiusOptions = [3, 5, 10];
 
 export default function NearbyScreen() {
   const params = useLocalSearchParams<{ dishId?: string }>();
-  const dish = dishes.find((item) => item.id === params.dishId) ?? dishes[0];
+  const dish = (params.dishId && dishById.get(params.dishId)) || dishes[0];
   const [status, setStatus] = useState<SearchState>('ready');
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [radiusKm, setRadiusKm] = useState(5);

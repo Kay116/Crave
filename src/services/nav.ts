@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 
 type Href = Parameters<typeof router.replace>[0];
 
@@ -9,4 +10,11 @@ type Href = Parameters<typeof router.replace>[0];
 export function goBack(fallback: Href = '/preferences') {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
+}
+
+// "Find it nearby": a Google restaurant card already is the place, so open it
+// in Google Maps; a catalogue dish goes to the nearby search.
+export function findNearby(dish: { id: string; restaurant?: { mapsUrl: string } }) {
+  if (dish.restaurant) Linking.openURL(dish.restaurant.mapsUrl).catch(() => {});
+  else router.push({ pathname: '/nearby', params: { dishId: dish.id } });
 }
