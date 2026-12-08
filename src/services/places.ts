@@ -1,4 +1,5 @@
 import { registerDishes } from '@/data/dishes';
+import { PLACE_CARD_PREFIX } from '@/services/cards';
 import { Cuisine, Dish } from '@/types';
 
 export type Coordinates = { latitude: number; longitude: number };
@@ -174,7 +175,7 @@ const CUISINES: Cuisine[] = [
   'Indian', 'Korean', 'Chinese', 'Vietnamese', 'Caribbean', 'Middle Eastern',
 ];
 
-export const PLACE_DISH_PREFIX = 'place:';
+export const PLACE_DISH_PREFIX = PLACE_CARD_PREFIX;
 export const isPlaceDishId = (id: string) => id.startsWith(PLACE_DISH_PREFIX);
 
 export function formatDistance(km: number) {
@@ -208,16 +209,7 @@ export function restaurantToDish(place: Restaurant, apiKey: string): Dish {
     time: 0,
     searchTerms: [place.name],
     tags: [category, formatDistance(place.distanceKm), ...(rating ? [rating] : [])].slice(0, 3),
-    restaurant: {
-      placeId: place.id,
-      address: place.address,
-      mapsUrl: place.mapsUrl,
-      category,
-      rating: place.rating,
-      reviewCount: place.reviewCount,
-      distanceKm: place.distanceKm,
-      isOpen: place.isOpen,
-    },
+    restaurant: place,
   };
 }
 

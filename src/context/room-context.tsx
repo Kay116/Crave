@@ -61,7 +61,8 @@ export function RoomProvider({ code, children }: PropsWithChildren<{ code: strin
   const roomDishIds = room?.dishIds;
   const roomPlaces = room?.places;
   const deck = useMemo(() => {
-    if (roomPlaces?.length) return restaurantsToDeck(roomPlaces);
+    // Register the room's restaurants so their cards can be looked up by id.
+    if (roomPlaces?.length) restaurantsToDeck(roomPlaces);
     return (roomDishIds ?? []).map((id) => dishById.get(id)).filter((d): d is Dish => Boolean(d));
   }, [roomDishIds, roomPlaces]);
   const phase = useMemo(() => (room ? roomPhase(room, members) : 'waiting'), [room, members]);

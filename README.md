@@ -21,7 +21,7 @@ Crave surfaces the one pick you’ll *all* be happy with, then finds it near you
 ![React Native](https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react&logoColor=black&style=flat-square)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white&style=flat-square)
 ![Supabase](https://img.shields.io/badge/Supabase-Auth%20%C2%B7%20Postgres%20%C2%B7%20RLS%20%C2%B7%20Realtime-3FCF8E?logo=supabase&logoColor=white&style=flat-square)
-![Tests](https://img.shields.io/badge/tests-31%20passing-3FB950?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-34%20passing-3FB950?style=flat-square)
 ![Platforms](https://img.shields.io/badge/runs%20on-iOS%20%C2%B7%20Android%20%C2%B7%20Web-8957E5?style=flat-square)
 
 <sub>Solo portfolio build, focused on the hard parts: **offline-correct multi-account sync**, **RLS-enforced realtime multiplayer**, and a **pure, unit-tested recommendation core**.</sub>
@@ -194,13 +194,11 @@ EXPO_PUBLIC_GOOGLE_PLACES_API_KEY=<places-api-new-key>   # optional; turns the s
 EXPO_PUBLIC_APP_URL=https://your-deploy.example.com      # optional; makes room invite links clickable
 ```
 
-**Supabase (one-time):** open the SQL Editor and run
-[`supabase/schema.sql`](supabase/schema.sql) on a fresh project, or
-[`supabase/migrations/0001_v4_craving_rooms.sql`](supabase/migrations/0001_v4_craving_rooms.sql)
-to add the room tables to an existing one, then
-[`supabase/migrations/0002_room_places.sql`](supabase/migrations/0002_room_places.sql)
-so rooms can swipe real restaurants. All are idempotent. Then add
-`http://localhost:8081/**` and your deploy URL to
+**Supabase (one-time):** open the SQL Editor, paste in
+[`supabase/setup.sql`](supabase/setup.sql) and click Run. It creates every
+table, security rule and function, and is safe to run again. (It removes the
+tables from older Crave versions, so old swipes and rooms are cleared; user
+accounts are kept.) Then add `http://localhost:8081/**` and your deploy URL to
 **Authentication → URL Configuration → Redirect URLs** so email links work.
 
 **Real restaurant photos:** with a Places key set, "Start swiping" and new
@@ -219,7 +217,7 @@ static `dist/` → any host.
 
 ```bash
 npm run verify      # tsc (strict) + test typecheck + expo lint + unit tests
-npm test            # just the 31 unit tests (node:test via tsx)
+npm test            # just the 34 unit tests (node:test via tsx)
 npx expo-doctor
 npx expo export --platform web --clear
 ```
@@ -240,25 +238,38 @@ The suite (`src/services/__tests__/`) covers:
 <details>
 <summary><b>Supabase schema, RLS & realtime (details)</b></summary>
 
-**Tables** (`supabase/schema.sql`): `profiles`-free — auth is Supabase Auth only.
-`preference_sessions`, `swipe_events`, `saved_dishes` (V3) + `craving_rooms`,
-`room_members`, `room_swipes` (V4). Every table has RLS enabled.
+**Tables** (`supabase/setup.sql`, every table has RLS enabled)
 
-**Room policies**
+| Table | What it holds |
+| --- | --- |
+| `profiles` | one row per user (display name); created automatically on sign-up |
+| `restaurants` | one row per Google Maps place Crave has shown |
+| `restaurant_photos` | each restaurant's Google photo references, in order |
+| `preference_sessions` | the moods / cuisines picked before a swipe session |
+| `swipes` | every like or pass; `room_id` is set for room swipes, empty for solo |
+| `favorites` | saved restaurants or built-in dishes |
+| `rooms` | a group session with its share code and host |
+| `room_members` | who is in each room |
+| `room_cards` | the cards in each room's deck, in order |
+| `room_matches` (view) | per room and card: likes, passes, `everyone_liked` |
 
-- `craving_rooms` — `select` requires membership; `update` requires `created_by = auth.uid()`.
-- `room_members` — a member can see co-members; only the creator can self-insert (everyone
-  else joins via the RPC); update/delete limited to your own row.
-- `room_swipes` — you can only read/insert/update **your own** rows.
+A card is either a Google restaurant (`restaurant_id`) or a built-in dish
+(`dish_id`). Each table that holds cards also has a generated `card_id`
+(`place:<google id>` or the dish id), which is the id the app uses.
+
+**Security rules**
+
+- Personal tables (`preference_sessions`, `swipes`, `favorites`): you only see and change your own rows.
+- `rooms`, `room_members`, `room_cards`: visible to members; only the host changes the room.
+- `restaurants`, `restaurant_photos`: a shared cache of public Google data that signed-in users can read and save.
 
 **Functions** (`SECURITY DEFINER`, `search_path = public`)
 
-- `generate_room_code()` — secure random 6 chars, unambiguous alphabet (no `0/O/1/I/L`), retries on collision.
-- `create_craving_room(...)` — creates the room + adds the creator as member atomically.
-- `join_craving_room(code, name)` — the **only** way to join a room you didn’t create; rejects closed / expired / unknown codes.
-- `room_results(room_id)` — returns per-dish `likes / passes / voters` **counts**, never who voted.
+- `create_room(...)` creates the room, its deck and the host's membership in one step.
+- `join_room(code, name)` is the only way to join someone else's room; it rejects closed, expired or unknown codes.
+- `room_results(room_id)` returns per-card like / pass / voter counts, never who voted.
 
-**Realtime** — the migration adds the three room tables to the `supabase_realtime`
+**Realtime** — the setup file adds `rooms`, `room_members` and `swipes` to the `supabase_realtime`
 publication. `RoomProvider` subscribes and re-fetches on each event; a 4–30 s
 polling loop (cadence by room phase) is the fallback.
 
@@ -281,8 +292,9 @@ type Dish = {
 };
 ```
 
-`craving_rooms(id, code, name, created_by, status, dish_ids, selected_moods,
-selected_cuisines, created_at, expires_at)` — no location data is ever stored on a room.
+`rooms(id, code, name, host_id, status, moods, cuisines, created_at, expires_at)`
+plus `room_cards(room_id, position, restaurant_id | dish_id)`. A room stores the
+restaurants in its deck, never the members' locations.
 
 </details>
 
@@ -320,10 +332,10 @@ launch — the `DishImage` shape stays the same. All 100 image URLs were checked
 | --- | --- |
 | `src/app/` | Screens (`expo-router` file routes) — welcome, preferences, swipe, results, likes, history, nearby, auth, account, **friends**, **room/[code]/**\* |
 | `src/context/` | `auth-context`, `crave-context`, `room-context` |
-| `src/services/` | Pure logic: `recommendation`, `group-score`, `local-store`, `invite`, `room-helpers`, `sharing` · plus `rooms`, `cloud-history`, `places`, `supabase` |
-| `src/services/__tests__/` | 26 `node:test` unit tests |
+| `src/services/` | Pure logic: `recommendation`, `group-score`, `local-store`, `invite`, `room-helpers`, `sharing` · plus `cards` · plus `rooms`, `cloud-history`, `places`, `restaurants-db`, `supabase` |
+| `src/services/__tests__/` | 34 `node:test` unit tests |
 | `src/components/` | `swipe-card` (multi-photo gesture card), `dish-details` (carousel modal), `smart-image` (cached + fallback) |
-| `supabase/` | `schema.sql` + `migrations/0001_v4_craving_rooms.sql` |
+| `supabase/` | `setup.sql`, the whole database in one file |
 
 ---
 

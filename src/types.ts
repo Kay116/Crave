@@ -29,19 +29,6 @@ export type DishImage = {
   photographer?: string;
 };
 
-// Set when a card is a real restaurant from Google Maps rather than a dish
-// from the built-in catalogue.
-export type DishRestaurant = {
-  placeId: string;
-  address: string;
-  mapsUrl: string;
-  category: string;
-  rating: number | null;
-  reviewCount: number;
-  distanceKm: number;
-  isOpen: boolean | null;
-};
-
 export type Dish = {
   id: string;
   name: string;
@@ -60,7 +47,9 @@ export type Dish = {
   // Backward-compatible convenience fields, always populated by defineDish().
   image: string;
   tags: string[];
-  restaurant?: DishRestaurant;
+  // Set when the card is a real Google Maps restaurant rather than a dish from
+  // the built-in catalogue.
+  restaurant?: Restaurant;
 };
 
 // ---------------------------------------------------------------------------
